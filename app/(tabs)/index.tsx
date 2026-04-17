@@ -1,13 +1,16 @@
 import { createStackNavigator } from "@react-navigation/stack";
+import AppTabs from "../../src/screens/AppTabs";
+import CreateAuction from "../../src/screens/CreateAuction";
 import Home from "../../src/screens/Home";
-import SignUp from "../../src/screens/SignUp";
 import Login from "../../src/screens/Login";
-import { StackScreen } from "react-native-screens";
+import SignUp from "../../src/screens/SignUp";
 
 export type RootStackParamList = {
   Home: undefined;
   SignUp: undefined;
   Login: undefined;
+  AppTabs: undefined;
+  CreateAuction: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -30,6 +33,14 @@ export default function RootStack() {
       <Stack.Screen
         name="Login"
         component={ Login }
+      />
+      <Stack.Screen
+        name="AppTabs"
+        component={ AppTabs }
+      />
+      <Stack.Screen
+        name="CreateAuction"
+        component={ CreateAuction }
       />
     </Stack.Navigator>
     

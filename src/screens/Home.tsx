@@ -14,10 +14,10 @@ export default function HomeScreen() {
         source={require("../../assets/images/leilao.png")}
       />
       <TouchableOpacity 
-      style={styles.button}
-      onPress={() => navigation.navigate('Login')}
+        style={styles.button}
+        onPress={() => navigation.navigate('Login')}
       >
-        <Text style={{fontWeight: 600, textAlign: 'center'}}>
+        <Text style={{fontWeight: '600', textAlign: 'center'}}>
           Entrar
         </Text>
       </TouchableOpacity>
@@ -25,7 +25,7 @@ export default function HomeScreen() {
         style={styles.button}
         onPress={() => navigation.navigate('SignUp')}
       >
-        <Text style={{fontWeight: 600, textAlign: 'center'}}>
+        <Text style={{fontWeight: '600', textAlign: 'center'}}>
           Criar uma conta
         </Text>
       </TouchableOpacity>
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   home: {
-    backgroundColor: "purple",
+    backgroundColor: "#7c3aed",
     flex: 1,
     alignItems: "center",
     justifyContent: "center",

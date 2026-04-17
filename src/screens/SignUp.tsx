@@ -1,10 +1,10 @@
 import { RootStackParamList } from '@/app/(tabs)';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, Alert, Platform } from 'react-native';
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { ref, set } from "firebase/database";
+import React, { useState } from 'react';
+import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { auth, database } from "../services/connectionFirebase";
 
 type NavProp = StackNavigationProp<RootStackParamList>;
@@ -16,6 +16,26 @@ export default function SignUpScreen() {
   const [cellphone, setCellphone] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [msg, setMensagem] = useState<string>('');
+
+  function formatCellphone(value: string): string {
+    const digits = value.replace(/\D/g, '').slice(0, 11);
+
+    if (!digits) return '';
+
+    let formatted = digits.replace(/^(\d{2})(\d)/, '($1) $2');
+
+    if (digits.length <= 10) {
+      formatted = formatted.replace(/(\d{4})(\d{1,4})$/, '$1-$2');
+    } else {
+      formatted = formatted.replace(/(\d{5})(\d{1,4})$/, '$1-$2');
+    }
+
+    return formatted;
+  }
+
+  function handleCellphoneChange(value: string): void {
+    setCellphone(formatCellphone(value));
+  }
 
   //Método para registrar o usuário no Firebase RealTimeDatabase e Authentication
   async function register(): Promise<void> {
@@ -30,7 +50,7 @@ export default function SignUpScreen() {
       const user = userCredential.user;
 
       if (user) {
-        await set(ref(database, "users" + user.uid), {
+        await set(ref(database, "users/" + user.uid), {
           uid: user.uid,
           name,
           cellphone,
@@ -92,8 +112,9 @@ export default function SignUpScreen() {
           placeholder="Celular"
           placeholderTextColor="#999"
           value={cellphone}
-          onChangeText={setCellphone}
+          onChangeText={handleCellphoneChange}
           keyboardType="phone-pad"
+          maxLength={15}
         />
 
         <TextInput
@@ -127,10 +148,10 @@ export default function SignUpScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'purple',
+    backgroundColor: '#7c3aed',
   },
   signup: {
-    backgroundColor: 'purple',
+    backgroundColor: '#7c3aed',
     paddingHorizontal: 20,
     paddingVertical: '50%',
     alignItems: 'center',
