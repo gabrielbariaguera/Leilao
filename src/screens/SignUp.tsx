@@ -67,6 +67,7 @@ export default function SignUpScreen() {
       }
 
       setMensagem("Usuário cadastrado com sucesso!");
+      navigation.navigate('Home');
 
       // Limpar campos (opcional)
       setName("");

@@ -63,10 +63,7 @@ export default function PerfilTab() {
         });
 
         showAlert("Sucesso", "Perfil atualizado com sucesso!", () => {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: "Home" }],
-          });
+          navigation.navigate('AppTabs')
         });
       }
     } catch (error: any) {
