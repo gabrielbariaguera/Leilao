@@ -76,18 +76,42 @@ export default function CreateAuction() {
     return `${day}/${month}/${year}`;
   };
 
-  const validateExpirationDate = (value: string) => {
-    const [dayPart, monthPart, yearPart] = value.split('/');
+  const parseStoredExpirationDate = (value: string) => {
+    const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
 
-    if (!dayPart || !monthPart || !yearPart) {
+    if (isoMatch) {
+      return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+    }
+
+    return formatExpirationDate(value);
+  };
+
+  const validateExpirationDate = (value: string) => {
+    const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+
+    if (!match) {
       return false;
     }
 
-    const day = Number(dayPart);
-    const month = Number(monthPart);
-    const year = Number(yearPart);
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    return day >= 1 && day <= 31 && month >= 1 && month <= 12 && year <= currentYear;
+    if (day < 1 || day > 31 || month < 1 || month > 12 || year > currentYear) {
+      return false;
+    }
+
+    const parsedDate = new Date(year, month - 1, day);
+
+    const isValidCalendarDate = (
+      parsedDate.getFullYear() === year &&
+      parsedDate.getMonth() === month - 1 &&
+      parsedDate.getDate() === day
+    );
+
+    return isValidCalendarDate && parsedDate >= today;
   };
 
   useEffect(() => {
@@ -96,7 +120,7 @@ export default function CreateAuction() {
     setProduto(editingProduct.title);
     setDescricao(editingProduct.description);
     setLancesMinimos(formatValueWithThousands(String(editingProduct.minimalValue)));
-    setDataExpiracao(editingProduct.expireDate.slice(0, 10));
+    setDataExpiracao(parseStoredExpirationDate(editingProduct.expireDate));
     setFotos((editingProduct.photos ?? []).slice(0, 1));
   }, [editingProduct]);
 
@@ -131,6 +155,20 @@ export default function CreateAuction() {
     setLancesMinimos(formatValueWithThousands(value));
   };
 
+  const handleExpirationDateChange = (value: string) => {
+    const formattedValue = formatExpirationDate(value);
+
+    if (formattedValue.length === 10 && !validateExpirationDate(formattedValue)) {
+      Alert.alert(
+        'Data inválida',
+        `A data de expiração precisa ser uma data válida, não pode estar no passado e o ano não pode ser maior que ${currentYear}.`
+      );
+      return;
+    }
+
+    setDataExpiracao(formattedValue);
+  };
+
 
 
   const resetForm = () => {
@@ -150,7 +188,7 @@ export default function CreateAuction() {
     if (!validateExpirationDate(dataExpiracao)) {
       Alert.alert(
         'Data inválida',
-        `A data de expiração deve ter dia entre 1 e 31, mês entre 1 e 12 e ano até ${currentYear}.`
+        `A data de expiração deve ser válida, não pode estar no passado e o ano não pode ser maior que ${currentYear}.`
       );
       return;
     }
@@ -237,7 +275,7 @@ export default function CreateAuction() {
           style={styles.input}
           placeholder="DD/MM/AAAA"
           value={dataExpiracao}
-          onChangeText={(value) => setDataExpiracao(formatExpirationDate(value))}
+          onChangeText={handleExpirationDateChange}
           keyboardType="number-pad"
           maxLength={10}
           placeholderTextColor="#999"
