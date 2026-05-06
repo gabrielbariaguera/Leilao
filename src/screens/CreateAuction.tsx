@@ -1,27 +1,57 @@
+import { RootStackParamList } from '@/app/(tabs)';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-    Alert,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { Product } from '../models/Product';
+import { productService } from '../services/products_service';
 
 type NavProp = StackNavigationProp<any>;
+type CreateAuctionRouteProp = RouteProp<RootStackParamList, 'CreateAuction'>;
 
 export default function CreateAuction() {
   const navigation = useNavigation<NavProp>();
+  const route = useRoute<CreateAuctionRouteProp>();
+  const editingProduct = route.params?.product;
   const [produto, setProduto] = useState('');
   const [descricao, setDescricao] = useState('');
   const [lancesMinimos, setLancesMinimos] = useState('');
   const [dataExpiracao, setDataExpiracao] = useState('');
   const [fotos, setFotos] = useState<string[]>([]);
+
+  const formatExpirationDate = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+
+    if (digits.length <= 2) {
+      return digits;
+    }
+
+    if (digits.length <= 4) {
+      return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    }
+
+    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  };
+
+  useEffect(() => {
+    if (!editingProduct) return;
+
+    setProduto(editingProduct.title);
+    setDescricao(editingProduct.description);
+    setLancesMinimos(String(editingProduct.minimalValue));
+    setDataExpiracao(editingProduct.expireDate.slice(0, 10));
+    setFotos(editingProduct.photos ?? []);
+  }, [editingProduct]);
 
   const removePhoto = (index: number) => {
     const novasFotos = fotos.filter((_, i) => i !== index);
@@ -38,27 +68,53 @@ export default function CreateAuction() {
 
 
 
-  const handleCreateAuction = () => {
-    if (!produto || !descricao || !lancesMinimos || !dataExpiracao || fotos.length === 0) {
-      Alert.alert('Atenção', 'Preencha todos os campos e adicione pelo menos uma foto.');
+  const resetForm = () => {
+    setProduto('');
+    setDescricao('');
+    setLancesMinimos('');
+    setDataExpiracao('');
+    setFotos([]);
+  };
+
+  const handleSaveAuction = async () => {
+    if (!produto || !descricao || !lancesMinimos || !dataExpiracao) {
+      Alert.alert('Atenção', 'Preencha todos os campos obrigatórios.');
       return;
     }
 
-    // Aqui você salvará os dados no Firebase
-    console.log({
-      produto,
-      descricao,
-      lancesMinimos,
-      dataExpiracao,
-      fotos,
-    });
+    const payload: Product = {
+      title: produto,
+      description: descricao,
+      minimalValue: Number(lancesMinimos.replace(',', '.')),
+      expireDate: dataExpiracao,
+      photos: fotos,
+    };
 
-    Alert.alert('Sucesso', 'Leilão criado com sucesso!', [
-      {
-        text: 'OK',
-        onPress: () => navigation.goBack(),
-      },
-    ]);
+    try {
+      if (editingProduct?.id) {
+        await productService.update(editingProduct.id, payload);
+        Alert.alert('Sucesso', 'Leilão atualizado com sucesso!', [
+          {
+            text: 'OK',
+            onPress: () => navigation.goBack(),
+          },
+        ]);
+        return;
+      }
+
+      await productService.create(payload);
+      Alert.alert('Sucesso', 'Leilão criado com sucesso!', [
+        {
+          text: 'OK',
+          onPress: () => {
+            resetForm();
+            navigation.goBack();
+          },
+        },
+      ]);
+    } catch (error) {
+      Alert.alert('Erro', 'Não foi possível salvar o leilão.');
+    }
   };
 
   return (
@@ -105,13 +161,14 @@ export default function CreateAuction() {
         <Text style={styles.label}>Data de Expiração *</Text>
         <TextInput
           style={styles.input}
-          placeholder="DD/MM/YYYY HH:MM"
+          placeholder="DD/MM/AAAA"
           value={dataExpiracao}
-          onChangeText={setDataExpiracao}
+          onChangeText={(value) => setDataExpiracao(formatExpirationDate(value))}
+          keyboardType="number-pad"
           placeholderTextColor="#999"
         />
 
-        <Text style={styles.label}>Fotos *</Text>
+        <Text style={styles.label}>Fotos</Text>
         <View style={styles.fotosContainer}>
           {fotos.map((foto, index) => (
             <View key={index} style={styles.fotoItem}>
@@ -138,16 +195,18 @@ export default function CreateAuction() {
           </TouchableOpacity>
         </View>
 
-        {fotos.length > 0 && (
-          <Text style={styles.fotoCount}>{fotos.length} foto(s) adicionada(s)</Text>
-        )}
+        <Text style={styles.fotoCount}>
+          {fotos.length > 0 ? `${fotos.length} foto(s) adicionada(s)` : 'Nenhuma foto adicionada ainda'}
+        </Text>
       </ScrollView>
 
       <TouchableOpacity
         style={styles.submitButton}
-        onPress={handleCreateAuction}
+        onPress={handleSaveAuction}
       >
-        <Text style={styles.submitButtonText}>Criar Leilão</Text>
+        <Text style={styles.submitButtonText}>
+          {editingProduct ? 'Salvar Edição' : 'Criar Leilão'}
+        </Text>
       </TouchableOpacity>
     </View>
   );

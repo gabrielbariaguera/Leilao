@@ -10,7 +10,18 @@ export type RootStackParamList = {
   SignUp: undefined;
   Login: undefined;
   AppTabs: undefined;
-  CreateAuction: undefined;
+  CreateAuction:
+    | {
+        product?: {
+          id?: string;
+          title: string;
+          description: string;
+          minimalValue: number;
+          expireDate: string;
+          photos: string[];
+        };
+      }
+    | undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();

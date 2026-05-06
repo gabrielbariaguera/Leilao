@@ -1,23 +1,134 @@
+import { RootStackParamList } from '@/app/(tabs)';
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Product } from '../models/Product';
+import { productService } from '../services/products_service';
 
-type NavProp = StackNavigationProp<any>;
+type NavProp = StackNavigationProp<RootStackParamList>;
 
 export default function HomeTab() {
   const navigation = useNavigation<NavProp>();
+  const [products, setProducts] = useState<Product[]>([]);
+
+  const loadProducts = useCallback(async () => {
+    try {
+      const allProducts = await productService.getAll();
+      setProducts(allProducts.reverse());
+    } catch (error) {
+      Alert.alert('Erro', 'Não foi possível carregar os leilões.');
+    }
+  }, []);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadProducts();
+    }, [loadProducts])
+  );
+
+  const handleDelete = (product: Product) => {
+    Alert.alert('Excluir leilão', `Deseja excluir "${product.title}"?`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: async () => {
+          if (!product.id) return;
+
+          try {
+            await productService.delete(product.id);
+            await loadProducts();
+          } catch (error) {
+            Alert.alert('Erro', 'Não foi possível excluir o leilão.');
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleEdit = (product: Product) => {
+    navigation.navigate('CreateAuction', {
+      product: {
+        id: product.id,
+        title: product.title,
+        description: product.description,
+        minimalValue: product.minimalValue,
+        expireDate: product.expireDate,
+        photos: product.photos,
+      },
+    });
+  };
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Início</Text>
-      <Text style={styles.subtitle}>Você está logado no app.</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Meus leilões</Text>
+        <Text style={styles.subtitle}>Crie, edite e exclua seus itens aqui.</Text>
+      </View>
+
+      <FlatList
+        data={products}
+        keyExtractor={(item) => item.id ?? item.title}
+        contentContainerStyle={products.length === 0 ? styles.emptyContainer : styles.listContent}
+        refreshing={false}
+        onRefresh={loadProducts}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <View style={styles.cardTop}>
+              <View style={styles.cardImageWrapper}>
+                {item.photos?.[0] ? (
+                  <Image source={{ uri: item.photos[0] }} style={styles.cardImage} />
+                ) : (
+                  <View style={styles.cardImagePlaceholder}>
+                    <Ionicons name="images-outline" size={24} color="#94a3b8" />
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.cardInfo}>
+                <Text style={styles.cardTitle}>{item.title}</Text>
+                <Text style={styles.cardDescription} numberOfLines={2}>
+                  {item.description}
+                </Text>
+                <Text style={styles.cardMeta}>
+                  Lance mínimo: R$ {item.minimalValue.toFixed(2)}
+                </Text>
+                <Text style={styles.cardMeta}>Expira em: {item.expireDate}</Text>
+              </View>
+            </View>
+
+            <View style={styles.actionsRow}>
+              <TouchableOpacity style={styles.editButton} onPress={() => handleEdit(item)}>
+                <Ionicons name="create-outline" color="#0f172a" size={18} />
+                <Text style={styles.editButtonText}>Editar</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                <Ionicons name="trash-outline" color="white" size={18} />
+                <Text style={styles.deleteButtonText}>Excluir</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Ionicons name="archive-outline" size={44} color="#94a3b8" />
+            <Text style={styles.emptyTitle}>Nenhum leilão ainda</Text>
+            <Text style={styles.emptyText}>Toque no botão + para criar o primeiro.</Text>
+          </View>
+        }
+      />
 
       <TouchableOpacity 
         style={styles.floatingButton}
         onPress={() => {
-          navigation.navigate('CreateAuction');
+          navigation.navigate('CreateAuction', undefined);
         }}
       >
         <Ionicons name="add" color="white" size={32} />
@@ -29,21 +140,130 @@ export default function HomeTab() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#f8fafc',
+  },
+  header: {
     paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 8,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#7c3aed',
-    marginBottom: 10,
+    fontSize: 30,
+    fontWeight: '800',
+    color: '#0f172a',
+    marginBottom: 6,
   },
   subtitle: {
     fontSize: 16,
-    color: '#555',
+    color: '#475569',
+  },
+  listContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 120,
+    gap: 14,
+  },
+  emptyContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 120,
+  },
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#64748b',
     textAlign: 'center',
+  },
+  card: {
+    backgroundColor: 'white',
+    borderRadius: 20,
+    padding: 14,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  cardImageWrapper: {
+    width: 88,
+    height: 88,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#e2e8f0',
+  },
+  cardImage: {
+    width: '100%',
+    height: '100%',
+  },
+  cardImagePlaceholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardInfo: {
+    flex: 1,
+    gap: 4,
+  },
+  cardTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  cardDescription: {
+    fontSize: 13,
+    color: '#475569',
+    lineHeight: 18,
+  },
+  cardMeta: {
+    fontSize: 12,
+    color: '#64748b',
+    fontWeight: '600',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  editButton: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 12,
+    backgroundColor: '#e2e8f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  editButtonText: {
+    color: '#0f172a',
+    fontWeight: '700',
+  },
+  deleteButton: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 12,
+    backgroundColor: '#ef4444',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  deleteButtonText: {
+    color: 'white',
+    fontWeight: '700',
   },
   floatingButton: {
     position: 'absolute',
