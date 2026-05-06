@@ -4,6 +4,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Product } from '../models/Product';
 import { productService } from '../services/products_service';
 
@@ -66,11 +67,11 @@ export default function HomeTab() {
   };
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Meus leilões</Text>
-        <Text style={styles.subtitle}>Crie, edite e exclua seus itens aqui.</Text>
-      </View>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.screen}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Meus leilões</Text>
+        </View>
 
       <FlatList
         data={products}
@@ -125,20 +126,25 @@ export default function HomeTab() {
         }
       />
 
-      <TouchableOpacity 
-        style={styles.floatingButton}
-        onPress={() => {
-          navigation.navigate('CreateAuction', undefined);
-        }}
-      >
-        <Ionicons name="add" color="white" size={32} />
-      </TouchableOpacity>
-    </View>
+        <TouchableOpacity 
+          style={styles.floatingButton}
+          onPress={() => {
+            navigation.navigate('CreateAuction', undefined);
+          }}
+        >
+          <Ionicons name="add" color="white" size={32} />
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  safeArea: {
     flex: 1,
     backgroundColor: '#f8fafc',
   },
@@ -152,6 +158,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0f172a',
     marginBottom: 6,
+    paddingTop: 10
   },
   subtitle: {
     fontSize: 16,

@@ -4,15 +4,16 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Product } from '../models/Product';
 import { productService } from '../services/products_service';
 
@@ -23,6 +24,7 @@ export default function CreateAuction() {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<CreateAuctionRouteProp>();
   const editingProduct = route.params?.product;
+  const currentYear = new Date().getFullYear();
   const [produto, setProduto] = useState('');
   const [descricao, setDescricao] = useState('');
   const [lancesMinimos, setLancesMinimos] = useState('');
@@ -32,15 +34,49 @@ export default function CreateAuction() {
   const formatExpirationDate = (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 8);
 
+    if (!digits) {
+      return '';
+    }
+
+    const dayDigits = digits.slice(0, 2);
+    const monthDigits = digits.slice(2, 4);
+    const yearDigits = digits.slice(4, 8);
+
+    const day = dayDigits.length === 2
+      ? String(Math.min(Math.max(Number(dayDigits), 1), 31)).padStart(2, '0')
+      : dayDigits;
+
+    const month = monthDigits.length === 2
+      ? String(Math.min(Math.max(Number(monthDigits), 1), 12)).padStart(2, '0')
+      : monthDigits;
+
+    const year = yearDigits.length === 4
+      ? String(Math.min(Number(yearDigits), currentYear))
+      : yearDigits;
+
     if (digits.length <= 2) {
-      return digits;
+      return day;
     }
 
     if (digits.length <= 4) {
-      return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      return `${day}/${month}`;
     }
 
-    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    return `${day}/${month}/${year}`;
+  };
+
+  const validateExpirationDate = (value: string) => {
+    const [dayPart, monthPart, yearPart] = value.split('/');
+
+    if (!dayPart || !monthPart || !yearPart) {
+      return false;
+    }
+
+    const day = Number(dayPart);
+    const month = Number(monthPart);
+    const year = Number(yearPart);
+
+    return day >= 1 && day <= 31 && month >= 1 && month <= 12 && year <= currentYear;
   };
 
   useEffect(() => {
@@ -82,6 +118,14 @@ export default function CreateAuction() {
       return;
     }
 
+    if (!validateExpirationDate(dataExpiracao)) {
+      Alert.alert(
+        'Data inválida',
+        `A data de expiração deve ter dia entre 1 e 31, mês entre 1 e 12 e ano até ${currentYear}.`
+      );
+      return;
+    }
+
     const payload: Product = {
       title: produto,
       description: descricao,
@@ -118,16 +162,17 @@ export default function CreateAuction() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="white" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Criar Leilão</Text>
-        <View style={{ width: 24 }} />
-      </View>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={24} color="white" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Criar Leilão</Text>
+          <View style={{ width: 24 }} />
+        </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.label}>Produto *</Text>
         <TextInput
           style={styles.input}
@@ -165,6 +210,7 @@ export default function CreateAuction() {
           value={dataExpiracao}
           onChangeText={(value) => setDataExpiracao(formatExpirationDate(value))}
           keyboardType="number-pad"
+          maxLength={10}
           placeholderTextColor="#999"
         />
 
@@ -198,22 +244,27 @@ export default function CreateAuction() {
         <Text style={styles.fotoCount}>
           {fotos.length > 0 ? `${fotos.length} foto(s) adicionada(s)` : 'Nenhuma foto adicionada ainda'}
         </Text>
-      </ScrollView>
+        </ScrollView>
 
-      <TouchableOpacity
-        style={styles.submitButton}
-        onPress={handleSaveAuction}
-      >
-        <Text style={styles.submitButtonText}>
-          {editingProduct ? 'Salvar Edição' : 'Criar Leilão'}
-        </Text>
-      </TouchableOpacity>
-    </View>
+        <TouchableOpacity
+          style={styles.submitButton}
+          onPress={handleSaveAuction}
+        >
+          <Text style={styles.submitButtonText}>
+            {editingProduct ? 'Salvar Edição' : 'Criar Leilão'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  safeArea: {
     flex: 1,
     backgroundColor: '#f5f5f5',
   },

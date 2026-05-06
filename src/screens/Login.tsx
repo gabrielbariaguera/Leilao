@@ -4,6 +4,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import React, { useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { auth } from '../services/connectionFirebase';
 
 type NavProp = StackNavigationProp<RootStackParamList>;
@@ -62,7 +63,8 @@ export default function LoginScreen() {
 
 
     return (
-        <ScrollView style={styles.container}>
+        <SafeAreaView style={styles.safeArea}>
+          <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
             <View style={styles.login}>
                 <Text style={styles.titulo}>Entrar</Text>
 
@@ -95,7 +97,8 @@ export default function LoginScreen() {
                     <Text style={styles.buttonVoltarText}>Voltar</Text>
                 </TouchableOpacity>
             </View>
-        </ScrollView>
+            </ScrollView>
+            </SafeAreaView>
     );
 }
 
@@ -103,6 +106,13 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#7c3aed',
+    },
+    safeArea: {
+      flex: 1,
+      backgroundColor: '#7c3aed',
+    },
+    scrollContent: {
+      flexGrow: 1,
     },
     login: {
         backgroundColor: '#7c3aed',

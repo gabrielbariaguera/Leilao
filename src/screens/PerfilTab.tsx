@@ -4,6 +4,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { get, ref, update } from "firebase/database";
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { auth, database } from "../services/connectionFirebase";
 
 type NavProp = StackNavigationProp<RootStackParamList>;
@@ -13,6 +14,26 @@ export default function PerfilTab() {
   const user = auth.currentUser;
   const [name, setName] = useState("");
   const [cellphone, setCellPhone] = useState("");
+
+  function formatCellphone(value: string): string {
+    const digits = value.replace(/\D/g, '').slice(0, 11);
+
+    if (!digits) return '';
+
+    let formatted = digits.replace(/^(\d{2})(\d)/, '($1) $2');
+
+    if (digits.length <= 10) {
+      formatted = formatted.replace(/(\d{4})(\d{1,4})$/, '$1-$2');
+    } else {
+      formatted = formatted.replace(/(\d{5})(\d{1,4})$/, '$1-$2');
+    }
+
+    return formatted;
+  }
+
+  function handleCellphoneChange(value: string): void {
+    setCellPhone(formatCellphone(value));
+  }
 
   const showAlert = (title: string, message: string, onOk?: () => void) => {
     if (Platform.OS === "web") {
@@ -72,31 +93,35 @@ export default function PerfilTab() {
   };
 
   return (
-    <View style={styles.screen}>
-      <Text style={styles.title}>Perfil</Text>
-      <TextInput
-        style={styles.data}
-        value={name}
-        onChangeText={setName}
-        placeholder="Nome"
-      />
-      <TextInput
-        style={styles.data}
-        value={cellphone}
-        onChangeText={setCellPhone}
-        placeholder="Celular"
-      />
-      <TouchableOpacity
-        style={styles.buttonLogout}
-        onPress={handleUpdate}>
-        <Text style={styles.buttonLogoutText}>Salvar edição</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.buttonLogout}
-        onPress={() => navigation.navigate('Home')}>
-        <Text style={styles.buttonLogoutText}>Sair da conta</Text>
-      </TouchableOpacity>
-    </View>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.screen}>
+        <Text style={styles.title}>Perfil</Text>
+        <TextInput
+          style={styles.data}
+          value={name}
+          onChangeText={setName}
+          placeholder="Nome"
+        />
+        <TextInput
+          style={styles.data}
+          value={cellphone}
+          onChangeText={handleCellphoneChange}
+          placeholder="Celular"
+          keyboardType="phone-pad"
+          maxLength={15}
+        />
+        <TouchableOpacity
+          style={styles.buttonLogout}
+          onPress={handleUpdate}>
+          <Text style={styles.buttonLogoutText}>Salvar edição</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.buttonLogout}
+          onPress={() => navigation.navigate('Home')}>
+          <Text style={styles.buttonLogoutText}>Sair da conta</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -107,6 +132,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
+  },
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#fff',
   },
   title: {
     fontSize: 28,

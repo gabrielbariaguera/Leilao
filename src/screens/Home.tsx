@@ -3,33 +3,36 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type NavProp = StackNavigationProp<RootStackParamList>;
 
 export default function HomeScreen() {
   const navigation = useNavigation<NavProp>();  
   return (
-    <View style={styles.home}>
-      <Image style={styles.logo}
-        source={require("../../assets/images/leilao.png")}
-      />
-      <TouchableOpacity 
-        style={styles.button}
-        onPress={() => navigation.navigate('Login')}
-      >
-        <Text style={{fontWeight: '600', textAlign: 'center'}}>
-          Entrar
-        </Text>
-      </TouchableOpacity>
-      <TouchableOpacity 
-        style={styles.button}
-        onPress={() => navigation.navigate('SignUp')}
-      >
-        <Text style={{fontWeight: '600', textAlign: 'center'}}>
-          Criar uma conta
-        </Text>
-      </TouchableOpacity>
-    </View>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.home}>
+        <Image style={styles.logo}
+          source={require("../../assets/images/leilao.png")}
+        />
+        <TouchableOpacity 
+          style={styles.button}
+          onPress={() => navigation.navigate('Login')}
+        >
+          <Text style={{fontWeight: '600', textAlign: 'center'}}>
+            Entrar
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.button}
+          onPress={() => navigation.navigate('SignUp')}
+        >
+          <Text style={{fontWeight: '600', textAlign: 'center'}}>
+            Criar uma conta
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -43,6 +46,10 @@ const styles = StyleSheet.create({
   stepContainer: {
     gap: 8,
     marginBottom: 8,
+  },
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#7c3aed',
   },
   home: {
     backgroundColor: "#7c3aed",
