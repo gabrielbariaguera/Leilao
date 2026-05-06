@@ -14,6 +14,11 @@ export default function HomeTab() {
   const navigation = useNavigation<NavProp>();
   const [products, setProducts] = useState<Product[]>([]);
 
+  const formatValueWithThousands = (value: number) => {
+    const integerValue = Math.trunc(value);
+    return integerValue.toLocaleString('pt-BR');
+  };
+
   const loadProducts = useCallback(async () => {
     try {
       const allProducts = await productService.getAll();
@@ -98,7 +103,7 @@ export default function HomeTab() {
                   {item.description}
                 </Text>
                 <Text style={styles.cardMeta}>
-                  Lance mínimo: R$ {item.minimalValue.toFixed(2)}
+                  Lance mínimo: R$ {formatValueWithThousands(item.minimalValue)}
                 </Text>
                 <Text style={styles.cardMeta}>Expira em: {item.expireDate}</Text>
               </View>

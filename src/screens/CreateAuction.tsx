@@ -4,14 +4,14 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useEffect, useState } from 'react';
 import {
-    Alert,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Product } from '../models/Product';
@@ -30,6 +30,17 @@ export default function CreateAuction() {
   const [lancesMinimos, setLancesMinimos] = useState('');
   const [dataExpiracao, setDataExpiracao] = useState('');
   const [fotos, setFotos] = useState<string[]>([]);
+  const [imageLink, setImageLink] = useState('');
+
+  const formatValueWithThousands = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+
+    if (!digits) {
+      return '';
+    }
+
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  };
 
   const formatExpirationDate = (value: string) => {
     const digits = value.replace(/\D/g, '').slice(0, 8);
@@ -84,9 +95,9 @@ export default function CreateAuction() {
 
     setProduto(editingProduct.title);
     setDescricao(editingProduct.description);
-    setLancesMinimos(String(editingProduct.minimalValue));
+    setLancesMinimos(formatValueWithThousands(String(editingProduct.minimalValue)));
     setDataExpiracao(editingProduct.expireDate.slice(0, 10));
-    setFotos(editingProduct.photos ?? []);
+    setFotos((editingProduct.photos ?? []).slice(0, 1));
   }, [editingProduct]);
 
   const removePhoto = (index: number) => {
@@ -94,12 +105,30 @@ export default function CreateAuction() {
     setFotos(novasFotos);
   };
 
-  const pickImage = async () => {
-    Alert.alert('Galeria', 'Selecione uma imagem da galeria');
+  const addImageLink = () => {
+    const trimmedLink = imageLink.trim();
+
+    if (!trimmedLink) {
+      Alert.alert('Atenção', 'Informe o link da imagem.');
+      return;
+    }
+
+    if (!/^https?:\/\//i.test(trimmedLink)) {
+      Alert.alert('Atenção', 'Informe um link válido começando com http:// ou https://');
+      return;
+    }
+
+    if (fotos.length >= 1) {
+      Alert.alert('Atenção', 'Cada leilão pode ter apenas uma imagem. Remova a atual para adicionar outra.');
+      return;
+    }
+
+    setFotos([trimmedLink]);
+    setImageLink('');
   };
 
-  const takePhoto = async () => {
-    Alert.alert('Câmera', 'Tire uma foto com a câmera');
+  const handleValueChange = (value: string) => {
+    setLancesMinimos(formatValueWithThousands(value));
   };
 
 
@@ -129,9 +158,9 @@ export default function CreateAuction() {
     const payload: Product = {
       title: produto,
       description: descricao,
-      minimalValue: Number(lancesMinimos.replace(',', '.')),
+      minimalValue: Number(lancesMinimos.replace(/\./g, '')),
       expireDate: dataExpiracao,
-      photos: fotos,
+      photos: fotos.slice(0, 1),
     };
 
     try {
@@ -196,10 +225,10 @@ export default function CreateAuction() {
         <Text style={styles.label}>Lance Mínimo (R$) *</Text>
         <TextInput
           style={styles.input}
-          placeholder="0.00"
+          placeholder="1.000.000"
           value={lancesMinimos}
-          onChangeText={setLancesMinimos}
-          keyboardType="decimal-pad"
+          onChangeText={handleValueChange}
+          keyboardType="number-pad"
           placeholderTextColor="#999"
         />
 
@@ -214,7 +243,28 @@ export default function CreateAuction() {
           placeholderTextColor="#999"
         />
 
-        <Text style={styles.label}>Fotos</Text>
+        <Text style={styles.label}>Imagem</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Cole o link da imagem"
+          value={imageLink}
+          onChangeText={setImageLink}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholderTextColor="#999"
+        />
+
+        <TouchableOpacity
+          style={[styles.imageLinkButton, fotos.length >= 1 && styles.imageLinkButtonDisabled]}
+          onPress={addImageLink}
+          disabled={fotos.length >= 1}
+        >
+          <Ionicons name="link-outline" size={18} color="white" />
+          <Text style={styles.imageLinkButtonText}>
+            {fotos.length >= 1 ? 'Uma imagem por leilão' : 'Adicionar imagem por link'}
+          </Text>
+        </TouchableOpacity>
+
         <View style={styles.fotosContainer}>
           {fotos.map((foto, index) => (
             <View key={index} style={styles.fotoItem}>
@@ -229,20 +279,8 @@ export default function CreateAuction() {
           ))}
         </View>
 
-        <View style={styles.fotoBotoes}>
-          <TouchableOpacity style={styles.fotoButton} onPress={takePhoto}>
-            <Ionicons name="camera" size={24} color="white" />
-            <Text style={styles.fotoButtonText}>Câmera</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.fotoButton} onPress={pickImage}>
-            <Ionicons name="image" size={24} color="white" />
-            <Text style={styles.fotoButtonText}>Galeria</Text>
-          </TouchableOpacity>
-        </View>
-
         <Text style={styles.fotoCount}>
-          {fotos.length > 0 ? `${fotos.length} foto(s) adicionada(s)` : 'Nenhuma foto adicionada ainda'}
+          {fotos.length > 0 ? '1 imagem adicionada' : 'Nenhuma imagem adicionada ainda'}
         </Text>
         </ScrollView>
 
@@ -337,8 +375,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 12,
   },
-  fotoButton: {
-    flex: 1,
+  imageLinkButton: {
     backgroundColor: '#7c3aed',
     borderRadius: 8,
     paddingVertical: 12,
@@ -346,8 +383,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 8,
+    marginTop: 8,
+    marginBottom: 12,
   },
-  fotoButtonText: {
+  imageLinkButtonDisabled: {
+    backgroundColor: '#a78bfa',
+  },
+  imageLinkButtonText: {
     color: 'white',
     fontWeight: '600',
     fontSize: 14,
