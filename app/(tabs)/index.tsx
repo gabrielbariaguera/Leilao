@@ -1,5 +1,6 @@
 import { createStackNavigator } from "@react-navigation/stack";
 import AppTabs from "../../src/screens/AppTabs";
+import AuctionDetails from "../../src/screens/AuctionDetails";
 import CreateAuction from "../../src/screens/CreateAuction";
 import Home from "../../src/screens/Home";
 import Login from "../../src/screens/Login";
@@ -14,6 +15,7 @@ export type RootStackParamList = {
     | {
         product?: {
           id?: string;
+          ownerId?: string;
           title: string;
           description: string;
           minimalValue: number;
@@ -22,6 +24,7 @@ export type RootStackParamList = {
         };
       }
     | undefined;
+  AuctionDetails: { productId: string };
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -52,6 +55,10 @@ export default function RootStack() {
       <Stack.Screen
         name="CreateAuction"
         component={ CreateAuction }
+      />
+      <Stack.Screen
+        name="AuctionDetails"
+        component={ AuctionDetails }
       />
     </Stack.Navigator>
     

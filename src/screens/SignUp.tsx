@@ -1,12 +1,10 @@
 import { RootStackParamList } from '@/app/(tabs)';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import { ref, set } from "firebase/database";
 import React, { useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { auth, database } from "../services/connectionFirebase";
+import { authService } from '../services/authService';
 
 type NavProp = StackNavigationProp<RootStackParamList>;
 
@@ -16,9 +14,8 @@ export default function SignUpScreen() {
   const [email, setEmail] = useState<string>('');
   const [cellphone, setCellphone] = useState<string>('');
   const [password, setPassword] = useState<string>('');
-  const [msg, setMensagem] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
   const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
-  const currentYear = new Date().getFullYear();
 
   function formatCellphone(value: string): string {
     const digits = value.replace(/\D/g, '').slice(0, 11);
@@ -44,163 +41,119 @@ export default function SignUpScreen() {
     return passwordRegex.test(value);
   }
 
-  function formatExpirationDate(value: string): string {
-    const digits = value.replace(/\D/g, '').slice(0, 8);
-
-    if (!digits) return '';
-
-    const dayDigits = digits.slice(0, 2);
-    const monthDigits = digits.slice(2, 4);
-    const yearDigits = digits.slice(4, 8);
-
-    const day = dayDigits.length === 2
-      ? String(Math.min(Math.max(Number(dayDigits), 1), 31)).padStart(2, '0')
-      : dayDigits;
-
-    const month = monthDigits.length === 2
-      ? String(Math.min(Math.max(Number(monthDigits), 1), 12)).padStart(2, '0')
-      : monthDigits;
-
-    const year = yearDigits.length === 4
-      ? String(Math.min(Number(yearDigits), currentYear))
-      : yearDigits;
-
-    if (digits.length <= 2) {
-      return day;
+  function showAlert(title: string, msg: string) {
+    if (Platform.OS === "web") {
+      alert(`${title}: ${msg}`);
+    } else {
+      Alert.alert(title, msg);
     }
-
-    if (digits.length <= 4) {
-      return `${day}/${month}`;
-    }
-
-    return `${day}/${month}/${year}`;
   }
 
-  //Método para registrar o usuário no Firebase RealTimeDatabase e Authentication
   async function register(): Promise<void> {
     try {
-      if (!validatePassword(password)) {
-        const passwordMessage =
-          'A senha deve ter no mínimo 8 caracteres, com letra maiúscula, minúscula, número e caractere especial.';
-
-        if (Platform.OS === 'web') {
-          alert(passwordMessage);
-        } else {
-          Alert.alert('Senha fraca', passwordMessage);
-        }
-
-        setMensagem('Senha fraca');
+      if (!name || !email || !password) {
+        showAlert("Erro", "Preencha todos os campos obrigatórios");
         return;
       }
 
-      //primeiro irá no Authentication do Firebase e gravar e-mail e password
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
-      //verifica que o usuário foi criado no Authentication
-      const user = userCredential.user;
-
-      if (user) {
-        await set(ref(database, "users/" + user.uid), {
-          uid: user.uid,
-          name,
-          cellphone,
-          email,
-          createdAt: new Date().toISOString(),
-        });
+      if (!validatePassword(password)) {
+        const passwordMessage =
+          'A senha deve ter no mínimo 8 caracteres, com letra maiúscula, minúscula, número e caractere especial.';
+        showAlert('Senha fraca', passwordMessage);
+        return;
       }
 
-      // Mensagem para web + mobile
-      if (Platform.OS === "web") {
-        alert("Usuário cadastrado com sucesso!");
-      } else {
-        Alert.alert("Sucesso", "Usuário cadastrado com sucesso!");
-      }
+      setLoading(true);
 
-      setMensagem("Usuário cadastrado com sucesso!");
-      navigation.navigate('Home');
+      await authService.signup(email, password, name, cellphone);
 
-      // Limpar campos (opcional)
+      showAlert("Sucesso", "Usuário cadastrado com sucesso!");
+      
+      // Limpar campos
       setName("");
       setCellphone("");
       setEmail("");
       setPassword("");
+      
+      navigation.navigate('AppTabs');
     } catch (error: any) {
-      if (Platform.OS === "web") {
-        alert(error.message);
-      } else {
-        Alert.alert("Erro", error.message);
-      }
-
-      setMensagem("Erro ao cadastrar usuário");
+      showAlert("Erro", error.message || "Erro ao cadastrar usuário");
+    } finally {
+      setLoading(false);
     }
   }
-
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
         <View style={styles.signup}>
-        <Text style={styles.titulo}>Criar Conta</Text>
+          <Text style={styles.titulo}>Criar Conta</Text>
 
-        <TextInput
-          style={styles.input}
-          placeholder="Nome"
-          placeholderTextColor="#999"
-          value={name}
-          onChangeText={setName}
-        />
+          <TextInput
+            style={styles.input}
+            placeholder="Nome"
+            placeholderTextColor="#999"
+            value={name}
+            onChangeText={setName}
+            editable={!loading}
+          />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor="#999"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-        />
+          <TextInput
+            style={styles.input}
+            placeholder="Email"
+            placeholderTextColor="#999"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            editable={!loading}
+          />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Celular"
-          placeholderTextColor="#999"
-          value={cellphone}
-          onChangeText={handleCellphoneChange}
-          keyboardType="phone-pad"
-          maxLength={15}
-        />
+          <TextInput
+            style={styles.input}
+            placeholder="Celular"
+            placeholderTextColor="#999"
+            value={cellphone}
+            onChangeText={handleCellphoneChange}
+            keyboardType="phone-pad"
+            maxLength={15}
+            editable={!loading}
+          />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Senha"
-          placeholderTextColor="#999"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
+          <TextInput
+            style={styles.input}
+            placeholder="Senha"
+            placeholderTextColor="#999"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loading}
+          />
 
-        <Text style={styles.passwordHint}>
-          Use no mínimo 8 caracteres, com maiúscula, minúscula, número e símbolo.
-        </Text>
-
-        <TouchableOpacity style={styles.button} onPress={register}>
-          <Text style={{ fontWeight: '600', textAlign: 'center' }}>
-            Cadastrar
+          <Text style={styles.passwordHint}>
+            Use no mínimo 8 caracteres, com maiúscula, minúscula, número e símbolo.
           </Text>
-        </TouchableOpacity>
 
-        <TouchableOpacity 
-          style={styles.buttonVoltar}
-          onPress={() => navigation.navigate('Home')}
-        >
-          <Text style={{ fontWeight: '600', textAlign: 'center', color: 'white' }}>
-            Voltar
-          </Text>
-        </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.button, loading && styles.buttonDisabled]} 
+            onPress={register}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#7c3aed" />
+            ) : (
+              <Text style={styles.buttonText}>Cadastrar</Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={styles.buttonVoltar}
+            onPress={() => navigation.navigate('Home')}
+            disabled={loading}
+          >
+            <Text style={styles.buttonVoltarText}>Voltar</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -256,6 +209,11 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     width: '100%',
     marginTop: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   buttonVoltar: {
     padding: 15,
@@ -264,5 +222,14 @@ const styles = StyleSheet.create({
     width: '100%',
     borderWidth: 2,
     borderColor: 'white',
+  },
+  buttonText: {
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  buttonVoltarText: {
+    fontWeight: '600',
+    textAlign: 'center',
+    color: 'white',
   },
 });

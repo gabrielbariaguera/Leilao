@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Product } from '../models/Product';
+import { authService } from '../services/authService';
 import { productService } from '../services/products_service';
 
 type NavProp = StackNavigationProp<RootStackParamList>;
@@ -13,10 +14,27 @@ type NavProp = StackNavigationProp<RootStackParamList>;
 export default function HomeTab() {
   const navigation = useNavigation<NavProp>();
   const [products, setProducts] = useState<Product[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const formatValueWithThousands = (value: number) => {
     const integerValue = Math.trunc(value);
     return integerValue.toLocaleString('pt-BR');
+  };
+
+  const formatExpirationDateDisplay = (value: string) => {
+    if (!value) return '-';
+
+    // Already formatted as dd/mm/yyyy
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
+      return value;
+    }
+
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('pt-BR');
+    }
+
+    return value;
   };
 
   const loadProducts = useCallback(async () => {
@@ -31,6 +49,18 @@ export default function HomeTab() {
   useEffect(() => {
     loadProducts();
   }, [loadProducts]);
+
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const user = await authService.getMe();
+        setCurrentUserId(user?.id ? String(user.id) : null);
+      } catch {
+        setCurrentUserId(null);
+      }
+    };
+    loadUser();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -62,6 +92,7 @@ export default function HomeTab() {
     navigation.navigate('CreateAuction', {
       product: {
         id: product.id,
+        ownerId: product.ownerId,
         title: product.title,
         description: product.description,
         minimalValue: product.minimalValue,
@@ -71,11 +102,15 @@ export default function HomeTab() {
     });
   };
 
+  const handleDetails = (product: Product) => {
+    navigation.navigate('AuctionDetails', { productId: product.id ?? '' });
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.screen}>
         <View style={styles.header}>
-          <Text style={styles.title}>Meus leilões</Text>
+          <Text style={styles.title}>Leilões</Text>
         </View>
 
       <FlatList
@@ -105,20 +140,29 @@ export default function HomeTab() {
                 <Text style={styles.cardMeta}>
                   Lance mínimo: R$ {formatValueWithThousands(item.minimalValue)}
                 </Text>
-                <Text style={styles.cardMeta}>Expira em: {item.expireDate}</Text>
+                <Text style={styles.cardMeta}>Expira em: {formatExpirationDateDisplay(item.expireDate)}</Text>
               </View>
             </View>
 
             <View style={styles.actionsRow}>
-              <TouchableOpacity style={styles.editButton} onPress={() => handleEdit(item)}>
-                <Ionicons name="create-outline" color="#0f172a" size={18} />
-                <Text style={styles.editButtonText}>Editar</Text>
-              </TouchableOpacity>
+              {currentUserId && item.ownerId === currentUserId ? (
+                <>
+                  <TouchableOpacity style={styles.editButton} onPress={() => handleEdit(item)}>
+                    <Ionicons name="create-outline" color="#0f172a" size={18} />
+                    <Text style={styles.editButtonText}>Editar</Text>
+                  </TouchableOpacity>
 
-              <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
-                <Ionicons name="trash-outline" color="white" size={18} />
-                <Text style={styles.deleteButtonText}>Excluir</Text>
-              </TouchableOpacity>
+                  <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                    <Ionicons name="trash-outline" color="white" size={18} />
+                    <Text style={styles.deleteButtonText}>Excluir</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <TouchableOpacity style={styles.detailsButton} onPress={() => handleDetails(item)}>
+                  <Ionicons name="eye-outline" color="#0f172a" size={18} />
+                  <Text style={styles.editButtonText}>Detalhes</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         )}
@@ -250,6 +294,16 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   editButton: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 12,
+    backgroundColor: '#e2e8f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  detailsButton: {
     flex: 1,
     minHeight: 42,
     borderRadius: 12,

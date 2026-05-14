@@ -1,11 +1,10 @@
 import { RootStackParamList } from '@/app/(tabs)';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 import React, { useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { auth } from '../services/connectionFirebase';
+import { authService } from '../services/authService';
 
 type NavProp = StackNavigationProp<RootStackParamList>;
 
@@ -13,92 +12,99 @@ export default function LoginScreen() {
     const navigation = useNavigation<NavProp>();
     const [email, setEmail] = useState<string>('');
     const [password, setPassword] = useState<string>('');
-    const [msg, setMensagem] = useState<string>('');
+    const [loading, setLoading] = useState<boolean>(false);
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     function validateFields(): boolean {
+        if (!email || !password) {
+            showAlert("Preencha todos os campos");
+            return false;
+        }
 
-    if (!email || !password) {
-      showAlert("Preencha todos os campos");
-      return false;
+        if (!emailRegex.test(email)) {
+            showAlert("Digite um e-mail válido");
+            return false;
+        }
+
+        return true;
     }
 
-    if (!emailRegex.test(email)) {
-      showAlert("Digite um e-mail válido");
-      return false;
+    function showAlert(msg: string) {
+        if (Platform.OS === "web") {
+            alert(msg);
+        } else {
+            Alert.alert("Atenção", msg);
+        }
     }
 
-    return true;
-  }
+    async function login(): Promise<void> {
+        if (!validateFields()) return;
 
-  function showAlert(msg: string) {
-    if (Platform.OS === "web") {
-      alert(msg);
-    } else {
-      Alert.alert("Atenção", msg);
+        setLoading(true);
+        try {
+            await authService.login(email, password);
+            showAlert("Login realizado com sucesso!");
+
+            // limpar campos
+            setEmail("");
+            setPassword("");
+            navigation.navigate('AppTabs');
+        } catch (error: any) {
+            showAlert(error.message || "E-mail ou senha inválidos");
+        } finally {
+            setLoading(false);
+        }
     }
-  }
-
-  async function login(): Promise<void> {
-
-    if (!validateFields()) return;
-
-    try {
-      await signInWithEmailAndPassword(auth, email, password);
-
-      showAlert("Login realizado com sucesso!");
-      setMensagem("Bem-vindo!");
-
-      // limpar campos
-      setEmail("");
-      setPassword("");
-      navigation.navigate('AppTabs');
-
-    } catch (error: any) {
-      showAlert("E-mail ou senha inválidos");
-      setMensagem("Erro ao realizar login");
-    }
-  }
-
 
     return (
         <SafeAreaView style={styles.safeArea}>
-          <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-            <View style={styles.login}>
-                <Text style={styles.titulo}>Entrar</Text>
+            <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+                <View style={styles.login}>
+                    <Text style={styles.titulo}>Entrar</Text>
 
-                <TextInput
-                    style={styles.input}
-                    placeholder="Email"
-                    placeholderTextColor="#999"
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                />
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Email"
+                        placeholderTextColor="#999"
+                        value={email}
+                        onChangeText={setEmail}
+                        keyboardType="email-address"
+                        editable={!loading}
+                    />
 
-                <TextInput
-                    style={styles.input}
-                    placeholder="Senha"
-                    placeholderTextColor="#999"
-                    value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry
-                />
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Senha"
+                        placeholderTextColor="#999"
+                        value={password}
+                        onChangeText={setPassword}
+                        secureTextEntry
+                        editable={!loading}
+                    />
 
-                <TouchableOpacity style={styles.button} onPress={login}>
-                    <Text style={styles.buttonText}>Entrar</Text>
-                </TouchableOpacity>
+                    <TouchableOpacity 
+                        style={[styles.button, loading && styles.buttonDisabled]} 
+                        onPress={login}
+                        disabled={loading}
+                    >
+                        {loading ? (
+                            <ActivityIndicator color="#7c3aed" />
+                        ) : (
+                            <Text style={styles.buttonText}>Entrar</Text>
+                        )}
+                    </TouchableOpacity>
 
-                <TouchableOpacity
-                    style={styles.buttonVoltar}
-                    onPress={() => navigation.navigate('Home')}
-                >
-                    <Text style={styles.buttonVoltarText}>Voltar</Text>
-                </TouchableOpacity>
-            </View>
+                    <TouchableOpacity
+                        style={styles.buttonVoltar}
+                        onPress={() => navigation.navigate('Home')}
+                        disabled={loading}
+                    >
+                        <Text style={styles.buttonVoltarText}>Voltar</Text>
+                    </TouchableOpacity>
+                </View>
             </ScrollView>
-            </SafeAreaView>
+        </SafeAreaView>
     );
 }
 
@@ -108,11 +114,11 @@ const styles = StyleSheet.create({
         backgroundColor: '#7c3aed',
     },
     safeArea: {
-      flex: 1,
-      backgroundColor: '#7c3aed',
+        flex: 1,
+        backgroundColor: '#7c3aed',
     },
     scrollContent: {
-      flexGrow: 1,
+        flexGrow: 1,
     },
     login: {
         backgroundColor: '#7c3aed',
@@ -143,6 +149,11 @@ const styles = StyleSheet.create({
         borderRadius: 15,
         width: '100%',
         marginTop: 10,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    buttonDisabled: {
+        opacity: 0.6,
     },
     buttonVoltar: {
         padding: 15,

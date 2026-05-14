@@ -4,17 +4,18 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Product } from '../models/Product';
+import { authService } from '../services/authService';
 import { productService } from '../services/products_service';
 
 type NavProp = StackNavigationProp<any>;
@@ -117,11 +118,28 @@ export default function CreateAuction() {
   useEffect(() => {
     if (!editingProduct) return;
 
-    setProduto(editingProduct.title);
-    setDescricao(editingProduct.description);
-    setLancesMinimos(formatValueWithThousands(String(editingProduct.minimalValue)));
-    setDataExpiracao(parseStoredExpirationDate(editingProduct.expireDate));
-    setFotos((editingProduct.photos ?? []).slice(0, 1));
+    const loadEditingProduct = async () => {
+      try {
+        const user = await authService.getMe();
+        if (editingProduct.ownerId && user?.id && String(user.id) !== String(editingProduct.ownerId)) {
+          Alert.alert('Acesso negado', 'Você não pode editar este leilão.', [
+            { text: 'OK', onPress: () => navigation.goBack() },
+          ]);
+          return;
+        }
+      } catch {
+        Alert.alert('Acesso negado', 'Você não pode editar este leilão.', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+        return;
+      }
+      setProduto(editingProduct.title);
+      setDescricao(editingProduct.description);
+      setLancesMinimos(formatValueWithThousands(String(editingProduct.minimalValue)));
+      setDataExpiracao(parseStoredExpirationDate(editingProduct.expireDate));
+      setFotos((editingProduct.photos ?? []).slice(0, 1));
+    };
+    loadEditingProduct();
   }, [editingProduct]);
 
   const removePhoto = (index: number) => {

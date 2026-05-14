@@ -1,17 +1,16 @@
 import { RootStackParamList } from '@/app/(tabs)';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { get, ref, update } from "firebase/database";
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { auth, database } from "../services/connectionFirebase";
+import { authService } from '../services/authService';
+import { storageService } from '../utils/storage';
 
 type NavProp = StackNavigationProp<RootStackParamList>;
 
 export default function PerfilTab() {
   const navigation = useNavigation<NavProp>();
-  const user = auth.currentUser;
   const [name, setName] = useState("");
   const [cellphone, setCellPhone] = useState("");
 
@@ -52,16 +51,20 @@ export default function PerfilTab() {
   useEffect(() => {
     const loadUserData = async () => {
       try {
-        if (user) {
-          const userRef = ref(database, `users/${user.uid}`);
-          const snapshot = await get(userRef);
-
-          if (snapshot.exists()) {
-            const data = snapshot.val();
-            setName(data.name || "");
-            setCellPhone(data.cellphone || "");
+          try {
+            const user = await authService.getMe();
+            if (user) {
+              setName(user.name || "");
+              setCellPhone(user.phone || "");
+            }
+          } catch (err) {
+            // fallback: try to read cached user from AsyncStorage
+            const cached = await storageService.getUser();
+            if (cached) {
+              setName(cached.name || "");
+              setCellPhone(cached.phone || cached.cellphone || "");
+            }
           }
-        }
       } catch (error) {
         console.log(error);
       }
@@ -76,15 +79,10 @@ export default function PerfilTab() {
     }
 
     try {
-      if (user) {
-        await update(ref(database, `users/${user.uid}`), {
-          name,
-          cellphone,
-          updatedAt: new Date().toISOString(),
-        });
-
+      const updated = await authService.updateProfile({ name, phone: cellphone });
+      if (updated) {
         showAlert("Sucesso", "Perfil atualizado com sucesso!", () => {
-          navigation.navigate('AppTabs')
+          navigation.navigate('AppTabs');
         });
       }
     } catch (error: any) {
@@ -117,7 +115,10 @@ export default function PerfilTab() {
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.buttonLogout}
-          onPress={() => navigation.navigate('Home')}>
+          onPress={async () => {
+            await authService.logout();
+            navigation.navigate('Home');
+          }}>
           <Text style={styles.buttonLogoutText}>Sair da conta</Text>
         </TouchableOpacity>
       </View>
