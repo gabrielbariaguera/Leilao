@@ -7,6 +7,7 @@ import { Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Product } from '../models/Product';
 import { authService } from '../services/authService';
+import { notificationsService } from '../services/notifications_service';
 import { productService } from '../services/products_service';
 
 type NavProp = StackNavigationProp<RootStackParamList>;
@@ -15,6 +16,7 @@ export default function HomeTab() {
   const navigation = useNavigation<NavProp>();
   const [products, setProducts] = useState<Product[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const formatValueWithThousands = (value: number) => {
     const integerValue = Math.trunc(value);
@@ -24,14 +26,21 @@ export default function HomeTab() {
   const formatExpirationDateDisplay = (value: string) => {
     if (!value) return '-';
 
-    // Already formatted as dd/mm/yyyy
-    if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) {
-      return value;
+    const isoLike = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+    if (isoLike) {
+      const day = isoLike[3];
+      const month = isoLike[2];
+      const year = isoLike[1];
+      const hour = isoLike[4];
+      const minute = isoLike[5];
+      if (hour && minute) {
+        return `${day}/${month}/${year} ${hour}:${minute}`;
+      }
+      return `${day}/${month}/${year}`;
     }
 
-    const parsed = new Date(value);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed.toLocaleDateString('pt-BR');
+    if (/^\d{2}\/\d{2}\/\d{4}(?:\s\d{2}:\d{2})?$/.test(value)) {
+      return value;
     }
 
     return value;
@@ -40,9 +49,18 @@ export default function HomeTab() {
   const loadProducts = useCallback(async () => {
     try {
       const allProducts = await productService.getAll();
-      setProducts(allProducts.reverse());
+      setProducts(allProducts);
     } catch (error) {
       Alert.alert('Erro', 'Não foi possível carregar os leilões.');
+    }
+  }, []);
+
+  const loadUnreadNotifications = useCallback(async () => {
+    try {
+      const notifications = await notificationsService.getAll();
+      setUnreadCount(notifications.filter((item) => !item.is_read).length);
+    } catch {
+      setUnreadCount(0);
     }
   }, []);
 
@@ -65,7 +83,8 @@ export default function HomeTab() {
   useFocusEffect(
     useCallback(() => {
       loadProducts();
-    }, [loadProducts])
+      loadUnreadNotifications();
+    }, [loadProducts, loadUnreadNotifications])
   );
 
   const handleDelete = (product: Product) => {
@@ -111,6 +130,17 @@ export default function HomeTab() {
       <View style={styles.screen}>
         <View style={styles.header}>
           <Text style={styles.title}>Leilões</Text>
+          <TouchableOpacity
+            style={styles.notificationButton}
+            onPress={() => navigation.navigate('Notifications')}
+          >
+            <Ionicons name="notifications-outline" size={24} color="#0f172a" />
+            {unreadCount > 0 ? (
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+              </View>
+            ) : null}
+          </TouchableOpacity>
         </View>
 
       <FlatList
@@ -201,6 +231,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 24,
     paddingBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   title: {
     fontSize: 30,
@@ -346,5 +379,28 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 3,
-  }
+  },
+  notificationButton: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#ef4444',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  notificationBadgeText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: '800',
+  },
 });

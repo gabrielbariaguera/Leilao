@@ -30,6 +30,7 @@ export default function CreateAuction() {
   const [descricao, setDescricao] = useState('');
   const [lancesMinimos, setLancesMinimos] = useState('');
   const [dataExpiracao, setDataExpiracao] = useState('');
+  const [horaExpiracao, setHoraExpiracao] = useState('');
   const [fotos, setFotos] = useState<string[]>([]);
   const [imageLink, setImageLink] = useState('');
 
@@ -78,13 +79,27 @@ export default function CreateAuction() {
   };
 
   const parseStoredExpirationDate = (value: string) => {
-    const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
 
     if (isoMatch) {
-      return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+      const day = isoMatch[3];
+      const month = isoMatch[2];
+      const year = isoMatch[1];
+
+      return `${day}/${month}/${year}`;
     }
 
     return formatExpirationDate(value);
+  };
+
+  const parseStoredExpirationTime = (value: string) => {
+    const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+
+    if (isoMatch && isoMatch[4] && isoMatch[5]) {
+      return `${isoMatch[4]}:${isoMatch[5]}`;
+    }
+
+    return '';
   };
 
   const validateExpirationDate = (value: string) => {
@@ -115,6 +130,23 @@ export default function CreateAuction() {
     return isValidCalendarDate && parsedDate >= today;
   };
 
+  const formatTime = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 4);
+    if (!digits) return '';
+    const hh = digits.slice(0, 2);
+    const mm = digits.slice(2, 4);
+    if (digits.length <= 2) return hh;
+    return `${hh}:${mm}`;
+  };
+
+  const validateTime = (value: string) => {
+    const match = value.match(/^(\d{2}):(\d{2})$/);
+    if (!match) return false;
+    const hh = Number(match[1]);
+    const mm = Number(match[2]);
+    return hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59;
+  };
+
   useEffect(() => {
     if (!editingProduct) return;
 
@@ -137,6 +169,7 @@ export default function CreateAuction() {
       setDescricao(editingProduct.description);
       setLancesMinimos(formatValueWithThousands(String(editingProduct.minimalValue)));
       setDataExpiracao(parseStoredExpirationDate(editingProduct.expireDate));
+      setHoraExpiracao(parseStoredExpirationTime(editingProduct.expireDate));
       setFotos((editingProduct.photos ?? []).slice(0, 1));
     };
     loadEditingProduct();
@@ -187,6 +220,15 @@ export default function CreateAuction() {
     setDataExpiracao(formattedValue);
   };
 
+  const handleExpirationTimeChange = (value: string) => {
+    const formatted = formatTime(value);
+    if (formatted.length === 5 && !validateTime(formatted)) {
+      Alert.alert('Hora inválida', 'Informe um horário válido no formato HH:MM.');
+      return;
+    }
+    setHoraExpiracao(formatted);
+  };
+
 
 
   const resetForm = () => {
@@ -211,11 +253,23 @@ export default function CreateAuction() {
       return;
     }
 
+    // Combine date and time as local timestamp string to avoid timezone drift.
+    const [day, month, year] = dataExpiracao.split('/').map((s) => Number(s));
+    let expirationDateTime = '';
+    if (validateExpirationDate(dataExpiracao)) {
+      const [hh, mm] = (horaExpiracao || '23:59').split(':').map((s) => Number(s));
+      const monthPadded = String(month).padStart(2, '0');
+      const dayPadded = String(day).padStart(2, '0');
+      const hhPadded = String(hh).padStart(2, '0');
+      const mmPadded = String(mm).padStart(2, '0');
+      expirationDateTime = `${year}-${monthPadded}-${dayPadded} ${hhPadded}:${mmPadded}:00`;
+    }
+
     const payload: Product = {
       title: produto,
       description: descricao,
       minimalValue: Number(lancesMinimos.replace(/\./g, '')),
-      expireDate: dataExpiracao,
+      expireDate: expirationDateTime || dataExpiracao,
       photos: fotos.slice(0, 1),
     };
 
@@ -296,6 +350,17 @@ export default function CreateAuction() {
           onChangeText={handleExpirationDateChange}
           keyboardType="number-pad"
           maxLength={10}
+          placeholderTextColor="#999"
+        />
+
+        <Text style={styles.label}>Hora de Término (opcional)</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="HH:MM (p.ex. 15:30)"
+          value={horaExpiracao}
+          onChangeText={handleExpirationTimeChange}
+          keyboardType="number-pad"
+          maxLength={5}
           placeholderTextColor="#999"
         />
 

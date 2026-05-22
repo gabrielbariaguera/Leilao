@@ -19,10 +19,23 @@ const formatCurrency = (value: number) => {
 
 const formatDate = (value: string) => {
   if (!value) return '-';
+  const isoLike = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (isoLike) {
+    return `${isoLike[3]}/${isoLike[2]}/${isoLike[1]}`;
+  }
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return value;
-  const parsed = new Date(value);
-  if (!Number.isNaN(parsed.getTime())) return parsed.toLocaleDateString('pt-BR');
   return value;
+};
+
+const formatDateTime = (value: string) => {
+  if (!value) return '-';
+  const isoLike = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (isoLike && isoLike[4] && isoLike[5]) {
+    return `${isoLike[4]}:${isoLike[5]}`;
+  }
+  const brWithTime = value.match(/^\d{2}\/\d{2}\/\d{4}\s(\d{2}:\d{2})$/);
+  if (brWithTime) return brWithTime[1];
+  return '';
 };
 
 const formatBidValue = (value: string) => {
@@ -136,7 +149,7 @@ export default function AuctionDetails() {
           <Text style={styles.productTitle}>{product.title}</Text>
           <Text style={styles.description}>{product.description}</Text>
           <Text style={styles.meta}>Lance atual: R$ {formatCurrency(currentBid)}</Text>
-          <Text style={styles.meta}>Expira em: {formatDate(product.expireDate)}</Text>
+          <Text style={styles.meta}>Expira em: {formatDate(product.expireDate)} {formatDateTime(product.expireDate)}</Text>
         </View>
 
         {isOwner ? (

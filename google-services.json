@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "532704358220",
+    "firebase_url": "https://leilao-8709f-default-rtdb.firebaseio.com",
+    "project_id": "leilao-8709f",
+    "storage_bucket": "leilao-8709f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:532704358220:android:44e7ee643e779187b6a9e9",
+        "android_client_info": {
+          "package_name": "com.gabrielaguera.leilao"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBpKm0kULYoyiSmLXz6bomm7rJTajcS1H8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

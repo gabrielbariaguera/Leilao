@@ -24,16 +24,24 @@ const formatCurrency = (value: number) => {
 
 const formatDateTime = (value: string) => {
   if (!value) return '-';
-  const parsed = new Date(value);
-  if (!Number.isNaN(parsed.getTime())) {
-    return parsed.toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+
+  const isoLike = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (isoLike) {
+    const day = isoLike[3];
+    const month = isoLike[2];
+    const year = isoLike[1];
+    const hour = isoLike[4];
+    const minute = isoLike[5];
+    if (hour && minute) {
+      return `${day}/${month}/${year} ${hour}:${minute}`;
+    }
+    return `${day}/${month}/${year}`;
   }
+
+  if (/^\d{2}\/\d{2}\/\d{4}(?:\s\d{2}:\d{2})?$/.test(value)) {
+    return value;
+  }
+
   return value;
 };
 

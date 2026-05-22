@@ -1,5 +1,6 @@
 import { storageService } from '../utils/storage';
 import api from './api';
+import { syncPushNotificationToken } from './pushNotificationService';
 
 interface LoginResponse {
   message: string;
@@ -41,6 +42,7 @@ export const authService = {
       // Salvar token e usuário
       await storageService.setToken(token);
       await storageService.setUser(user);
+      void syncPushNotificationToken();
 
       return {
         message: response.data.message,
@@ -66,6 +68,7 @@ export const authService = {
       // Salvar token e usuário
       await storageService.setToken(token);
       await storageService.setUser(user);
+      void syncPushNotificationToken();
 
       return {
         message: response.data.message,

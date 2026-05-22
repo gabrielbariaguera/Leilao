@@ -80,21 +80,34 @@ export const sendMulticastNotification = async (
       return null;
     }
 
-    const message = {
-      notification: {
-        title,
-        body,
-      },
-      data,
-    };
+    const uniqueTokens = [...new Set(deviceTokens.filter(Boolean))];
 
-    const response = await admin.messaging().sendMulticast({
-      ...message,
-      tokens: deviceTokens,
-    });
+    if (uniqueTokens.length === 0) {
+      return { successCount: 0, failureCount: 0 };
+    }
 
-    console.log(`✅ Notificações enviadas para ${response.successCount} dispositivos`);
-    return response;
+    let successCount = 0;
+    let failureCount = 0;
+
+    for (let i = 0; i < uniqueTokens.length; i += 500) {
+      const tokensChunk = uniqueTokens.slice(i, i + 500);
+
+      // Use HTTP v1-compatible API to avoid legacy /batch endpoint issues.
+      const response = await admin.messaging().sendEachForMulticast({
+        notification: {
+          title,
+          body,
+        },
+        data,
+        tokens: tokensChunk,
+      });
+
+      successCount += response.successCount;
+      failureCount += response.failureCount;
+    }
+
+    console.log(`✅ Notificações enviadas para ${successCount} dispositivos (${failureCount} falhas)`);
+    return { successCount, failureCount };
   } catch (error) {
     console.error('❌ Erro ao enviar notificações em massa:', error);
     throw error;

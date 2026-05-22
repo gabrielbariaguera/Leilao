@@ -4,6 +4,7 @@ import AuctionDetails from "../../src/screens/AuctionDetails";
 import CreateAuction from "../../src/screens/CreateAuction";
 import Home from "../../src/screens/Home";
 import Login from "../../src/screens/Login";
+import Notifications from "../../src/screens/Notifications";
 import SignUp from "../../src/screens/SignUp";
 
 export type RootStackParamList = {
@@ -25,6 +26,7 @@ export type RootStackParamList = {
       }
     | undefined;
   AuctionDetails: { productId: string };
+  Notifications: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -59,6 +61,10 @@ export default function RootStack() {
       <Stack.Screen
         name="AuctionDetails"
         component={ AuctionDetails }
+      />
+      <Stack.Screen
+        name="Notifications"
+        component={ Notifications }
       />
     </Stack.Navigator>
     

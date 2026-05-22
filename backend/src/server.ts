@@ -6,6 +6,7 @@ import { initializeFirebase } from './config/firebase';
 import authRoutes from './routes/authRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import productRoutes from './routes/productRoutes';
+import { processExpiredAuctions } from './services/notificationService';
 
 dotenv.config();
 
@@ -43,6 +44,23 @@ const startServer = async () => {
   try {
     await initializeDatabase();
     initializeFirebase();
+
+    await processExpiredAuctions();
+    // start scheduler to close auctions exactly at expiration
+    const expirationScheduler = await import('./jobs/expirationScheduler');
+    await expirationScheduler.start();
+    // mount debug routes
+    try {
+      const debugRoutes = (await import('./routes/debugRoutes')).default;
+      app.use('/debug', debugRoutes);
+    } catch (err) {
+      console.warn('Não foi possível montar rotas de debug:', err);
+    }
+    setInterval(() => {
+      processExpiredAuctions().catch((error) => {
+        console.error('Erro ao processar leilões expirados:', error);
+      });
+    }, 60_000);
     
     app.listen(PORT, () => {
       console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);

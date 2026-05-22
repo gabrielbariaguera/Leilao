@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { query } from '../config/database';
-import { sendMulticastNotification } from '../config/firebase';
 import { AuthRequest } from '../middleware/auth';
+import { dispatchNotificationToUsers, registerDeviceToken } from '../services/notificationService';
 
 export const sendPromotionNotification = async (
   req: AuthRequest,
@@ -20,46 +20,59 @@ export const sendPromotionNotification = async (
       });
     }
 
-    // Buscar tokens dos dispositivos dos usuários alvo
-    const usersQuery = targetUsers
-      ? `SELECT fcm_token FROM device_tokens WHERE user_id = ANY($1) AND fcm_token IS NOT NULL`
-      : `SELECT fcm_token FROM device_tokens WHERE fcm_token IS NOT NULL`;
+    const usersResult = targetUsers?.length
+      ? targetUsers
+      : (await query('SELECT DISTINCT user_id FROM device_tokens WHERE fcm_token IS NOT NULL')).rows.map((row: { user_id: number }) => row.user_id);
 
-    const params = targetUsers ? [targetUsers] : [];
-    const tokensResult = await query(usersQuery, params);
-
-    const tokens = tokensResult.rows
-      .map((row) => row.fcm_token)
-      .filter((token) => token !== null);
-
-    if (tokens.length === 0) {
-      return res.status(400).json({
-        error: 'Nenhum dispositivo disponível para notificação',
-      });
-    }
-
-    // Enviar notificações
-    const data = productId ? { productId: String(productId) } : undefined;
-    await sendMulticastNotification(tokens, title, message, data);
-
-    // Salvar registro de notificação no banco
-    if (targetUsers) {
-      for (const userId of targetUsers) {
-        await query(
-          `INSERT INTO notifications (user_id, title, message, type, product_id)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [userId, title, message, 'promotion', productId || null]
-        );
-      }
-    }
+    await dispatchNotificationToUsers({
+      title,
+      message,
+      type: 'promotion',
+      productId: productId || null,
+      userIds: usersResult,
+      data: productId
+        ? { productId: String(productId), type: 'promotion' }
+        : { type: 'promotion' },
+    });
 
     return res.status(200).json({
-      message: `Notificação enviada para ${tokens.length} dispositivos`,
-      sentTo: tokens.length,
+      message: 'Notificação enviada com sucesso',
     });
   } catch (error) {
     console.error('Erro ao enviar notificação:', error);
     return res.status(500).json({ error: 'Erro ao enviar notificação' });
+  }
+};
+
+export const registerDeviceTokenController = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Usuário não autenticado' });
+    }
+
+    const { fcmToken, deviceName, platform } = req.body;
+
+    if (!fcmToken) {
+      return res.status(400).json({ error: 'Token FCM é obrigatório' });
+    }
+
+    const deviceToken = await registerDeviceToken(
+      req.userId,
+      fcmToken,
+      deviceName,
+      platform
+    );
+
+    return res.status(201).json({
+      message: 'Token registrado com sucesso',
+      deviceToken,
+    });
+  } catch (error) {
+    console.error('Erro ao registrar token:', error);
+    return res.status(500).json({ error: 'Erro ao registrar token' });
   }
 };
 
