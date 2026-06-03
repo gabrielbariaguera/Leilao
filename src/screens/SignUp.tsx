@@ -1,4 +1,5 @@
 import { RootStackParamList } from '@/app/(tabs)';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useState } from 'react';
@@ -14,6 +15,7 @@ export default function SignUpScreen() {
   const [email, setEmail] = useState<string>('');
   const [cellphone, setCellphone] = useState<string>('');
   const [password, setPassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
 
@@ -35,6 +37,12 @@ export default function SignUpScreen() {
 
   function handleCellphoneChange(value: string): void {
     setCellphone(formatCellphone(value));
+  }
+
+  function normalizeEmailInput(value: string): string {
+    const noSpaces = value.replace(/\s/g, '');
+    if (!noSpaces) return '';
+    return noSpaces.charAt(0).toLowerCase() + noSpaces.slice(1);
   }
 
   function validatePassword(value: string): boolean {
@@ -103,8 +111,10 @@ export default function SignUpScreen() {
             placeholder="Email"
             placeholderTextColor="#999"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value) => setEmail(normalizeEmailInput(value))}
             keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
             editable={!loading}
           />
 
@@ -119,17 +129,32 @@ export default function SignUpScreen() {
             editable={!loading}
           />
 
-          <TextInput
-            style={styles.input}
-            placeholder="Senha"
-            placeholderTextColor="#999"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!loading}
-          />
+          <View style={styles.inputWrapper}>
+            <TextInput
+              style={styles.inputWithIcon}
+              placeholder="Senha"
+              placeholderTextColor="#999"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              cursorColor="#111"
+              selectionColor="#7c3aed"
+              editable={!loading}
+            />
+            <TouchableOpacity
+              onPress={() => setShowPassword((prev) => !prev)}
+              disabled={loading}
+              style={styles.eyeButton}
+            >
+              <Ionicons
+                name={showPassword ? 'eye-off' : 'eye'}
+                size={20}
+                color="#64748b"
+              />
+            </TouchableOpacity>
+          </View>
 
           <Text style={styles.passwordHint}>
             Use no mínimo 8 caracteres, com maiúscula, minúscula, número e símbolo.
@@ -193,6 +218,30 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderRadius: 10,
     fontSize: 14,
+    color: '#111',
+  },
+  inputWrapper: {
+    width: '100%',
+    backgroundColor: 'white',
+    marginBottom: 12,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    overflow: 'hidden',
+  },
+  inputWithIcon: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#111',
+  },
+  eyeButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   passwordHint: {
     width: '100%',

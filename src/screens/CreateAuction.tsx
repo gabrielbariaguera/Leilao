@@ -63,9 +63,7 @@ export default function CreateAuction() {
       ? String(Math.min(Math.max(Number(monthDigits), 1), 12)).padStart(2, '0')
       : monthDigits;
 
-    const year = yearDigits.length === 4
-      ? String(Math.min(Number(yearDigits), currentYear))
-      : yearDigits;
+    const year = yearDigits;
 
     if (digits.length <= 2) {
       return day;
@@ -115,7 +113,7 @@ export default function CreateAuction() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    if (day < 1 || day > 31 || month < 1 || month > 12 || year > currentYear) {
+    if (day < 1 || day > 31 || month < 1 || month > 12) {
       return false;
     }
 
@@ -258,11 +256,14 @@ export default function CreateAuction() {
     let expirationDateTime = '';
     if (validateExpirationDate(dataExpiracao)) {
       const [hh, mm] = (horaExpiracao || '23:59').split(':').map((s) => Number(s));
-      const monthPadded = String(month).padStart(2, '0');
-      const dayPadded = String(day).padStart(2, '0');
-      const hhPadded = String(hh).padStart(2, '0');
-      const mmPadded = String(mm).padStart(2, '0');
-      expirationDateTime = `${year}-${monthPadded}-${dayPadded} ${hhPadded}:${mmPadded}:00`;
+      // Build a Date object in local timezone and then format it to local timestamp string
+      const dateObj = new Date(year, month - 1, day, hh, mm, 0, 0);
+      const yyyy = dateObj.getFullYear();
+      const mmP = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const ddP = String(dateObj.getDate()).padStart(2, '0');
+      const hhP = String(dateObj.getHours()).padStart(2, '0');
+      const miP = String(dateObj.getMinutes()).padStart(2, '0');
+      expirationDateTime = `${yyyy}-${mmP}-${ddP} ${hhP}:${miP}:00`;
     }
 
     const payload: Product = {

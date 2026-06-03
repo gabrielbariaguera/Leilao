@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Product } from '../models/Product';
+import { authService } from '../services/authService';
 import { productService } from '../services/products_service';
 
 type NavProp = StackNavigationProp<RootStackParamList>;
@@ -13,6 +14,8 @@ type NavProp = StackNavigationProp<RootStackParamList>;
 export default function MyAuctionsTab() {
   const navigation = useNavigation<NavProp>();
   const [products, setProducts] = useState<Product[]>([]);
+
+  const isAuctionClosed = (product: Product) => product.status && product.status !== 'active';
 
   const formatValueWithThousands = (value: number) => {
     const integerValue = Math.trunc(value);
@@ -47,6 +50,18 @@ export default function MyAuctionsTab() {
       const allProducts = await productService.getMyProducts();
       setProducts(allProducts);
     } catch (error) {
+      // If unauthorized, force logout and navigate to Login
+      const status = (error as any)?.response?.status;
+      if (status === 401) {
+        try {
+          await authService.logout();
+        } catch {}
+        Alert.alert('Sessão expirada', 'Faça login novamente.', [
+          { text: 'OK', onPress: () => navigation.navigate('Login') },
+        ]);
+        return;
+      }
+
       Alert.alert('Erro', 'Não foi possível carregar seus leilões.');
     }
   }, []);
@@ -138,20 +153,27 @@ export default function MyAuctionsTab() {
               </View>
 
               <View style={styles.actionsRow}>
-                <TouchableOpacity style={styles.editButton} onPress={() => handleEdit(item)}>
-                  <Ionicons name="create-outline" color="#0f172a" size={18} />
-                  <Text style={styles.editButtonText}>Editar</Text>
-                </TouchableOpacity>
+                {!isAuctionClosed(item) ? (
+                  <TouchableOpacity style={styles.editButton} onPress={() => handleEdit(item)}>
+                    <Ionicons name="create-outline" color="#0f172a" size={18} />
+                    <Text style={styles.editButtonText}>Editar</Text>
+                  </TouchableOpacity>
+                ) : null}
 
-                <TouchableOpacity style={styles.detailsButton} onPress={() => handleDetails(item)}>
+                <TouchableOpacity
+                  style={isAuctionClosed(item) ? styles.detailsButtonFull : styles.detailsButton}
+                  onPress={() => handleDetails(item)}
+                >
                   <Ionicons name="eye-outline" color="#0f172a" size={18} />
                   <Text style={styles.editButtonText}>Detalhes</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
-                  <Ionicons name="trash-outline" color="white" size={18} />
-                  <Text style={styles.deleteButtonText}>Excluir</Text>
-                </TouchableOpacity>
+                {!isAuctionClosed(item) ? (
+                  <TouchableOpacity style={styles.deleteButton} onPress={() => handleDelete(item)}>
+                    <Ionicons name="trash-outline" color="white" size={18} />
+                    <Text style={styles.deleteButtonText}>Excluir</Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
             </View>
           )}
@@ -289,6 +311,16 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   detailsButton: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 12,
+    backgroundColor: '#e2e8f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  detailsButtonFull: {
     flex: 1,
     minHeight: 42,
     borderRadius: 12,

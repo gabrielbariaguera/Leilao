@@ -123,10 +123,29 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
     );
 
     const created = result.rows[0];
-    // schedule closure
+    // schedule closure (parse timestamp string safely)
     try {
       if (created && created.id && created.expiration_date) {
-        schedule(Number(created.id), new Date(created.expiration_date)).catch(() => {});
+        const match = String(created.expiration_date).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+        let when: Date | null = null;
+        if (match) {
+          const year = Number(match[1]);
+          const month = Number(match[2]);
+          const day = Number(match[3]);
+          const hh = Number(match[4]);
+          const mm = Number(match[5]);
+          const ss = match[6] ? Number(match[6]) : 0;
+          when = new Date(year, month - 1, day, hh, mm, ss, 0);
+        } else {
+          const parsed = new Date(String(created.expiration_date));
+          if (!Number.isNaN(parsed.getTime())) when = parsed;
+        }
+
+        if (when) {
+          console.log(`DEBUG: scheduling created product ${created.id} -> raw='${created.expiration_date}' -> when='${when.toISOString()}'`);
+          console.log(`DEBUG: scheduling delay ms=${when.getTime() - Date.now()}`);
+          schedule(Number(created.id), when).catch(() => {});
+        }
       }
     } catch {}
 
@@ -189,7 +208,26 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
     const updatedRow = result.rows[0];
     try {
       if (updatedRow && updatedRow.id && updatedRow.expiration_date) {
-        schedule(Number(updatedRow.id), new Date(updatedRow.expiration_date)).catch(() => {});
+        const match = String(updatedRow.expiration_date).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+        let when: Date | null = null;
+        if (match) {
+          const year = Number(match[1]);
+          const month = Number(match[2]);
+          const day = Number(match[3]);
+          const hh = Number(match[4]);
+          const mm = Number(match[5]);
+          const ss = match[6] ? Number(match[6]) : 0;
+          when = new Date(year, month - 1, day, hh, mm, ss, 0);
+        } else {
+          const parsed = new Date(String(updatedRow.expiration_date));
+          if (!Number.isNaN(parsed.getTime())) when = parsed;
+        }
+
+        if (when) {
+          console.log(`DEBUG: scheduling updated product ${updatedRow.id} -> raw='${updatedRow.expiration_date}' -> when='${when.toISOString()}'`);
+          console.log(`DEBUG: scheduling delay ms=${when.getTime() - Date.now()}`);
+          schedule(Number(updatedRow.id), when).catch(() => {});
+        }
       }
     } catch {}
 

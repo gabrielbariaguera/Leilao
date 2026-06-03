@@ -1,4 +1,5 @@
 import { RootStackParamList } from '@/app/(tabs)';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useState } from 'react';
@@ -12,9 +13,16 @@ export default function LoginScreen() {
     const navigation = useNavigation<NavProp>();
     const [email, setEmail] = useState<string>('');
     const [password, setPassword] = useState<string>('');
+    const [showPassword, setShowPassword] = useState<boolean>(false);
     const [loading, setLoading] = useState<boolean>(false);
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    function normalizeEmailInput(value: string): string {
+        const noSpaces = value.replace(/\s/g, '');
+        if (!noSpaces) return '';
+        return noSpaces.charAt(0).toLowerCase() + noSpaces.slice(1);
+    }
 
     function validateFields(): boolean {
         if (!email || !password) {
@@ -68,20 +76,39 @@ export default function LoginScreen() {
                         placeholder="Email"
                         placeholderTextColor="#999"
                         value={email}
-                        onChangeText={setEmail}
+                        onChangeText={(value) => setEmail(normalizeEmailInput(value))}
                         keyboardType="email-address"
+                        autoCapitalize="none"
+                        autoCorrect={false}
                         editable={!loading}
                     />
 
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Senha"
-                        placeholderTextColor="#999"
-                        value={password}
-                        onChangeText={setPassword}
-                        secureTextEntry
-                        editable={!loading}
-                    />
+                    <View style={styles.inputWrapper}>
+                        <TextInput
+                            style={styles.inputWithIcon}
+                            placeholder="Senha"
+                            placeholderTextColor="#999"
+                            value={password}
+                            onChangeText={setPassword}
+                            secureTextEntry={!showPassword}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            cursorColor="#111"
+                            selectionColor="#7c3aed"
+                            editable={!loading}
+                        />
+                        <TouchableOpacity
+                            onPress={() => setShowPassword((prev) => !prev)}
+                            disabled={loading}
+                            style={styles.eyeButton}
+                        >
+                            <Ionicons
+                                name={showPassword ? 'eye-off' : 'eye'}
+                                size={20}
+                                color="#64748b"
+                            />
+                        </TouchableOpacity>
+                    </View>
 
                     <TouchableOpacity 
                         style={[styles.button, loading && styles.buttonDisabled]} 
@@ -141,6 +168,30 @@ const styles = StyleSheet.create({
         marginBottom: 12,
         borderRadius: 10,
         fontSize: 14,
+        color: '#111',
+    },
+    inputWrapper: {
+        width: '100%',
+        backgroundColor: 'white',
+        marginBottom: 12,
+        borderRadius: 10,
+        flexDirection: 'row',
+        alignItems: 'center',
+        minHeight: 48,
+        overflow: 'hidden',
+    },
+    inputWithIcon: {
+        flex: 1,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        fontSize: 14,
+        color: '#111',
+    },
+    eyeButton: {
+        paddingHorizontal: 10,
+        paddingVertical: 10,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     button: {
         padding: 15,

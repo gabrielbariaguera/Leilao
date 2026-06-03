@@ -7,4 +7,5 @@ export interface Product {
     currentPrice?: number;
     expireDate: string;
     photos: string[];
+    status?: string;
 }

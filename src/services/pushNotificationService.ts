@@ -3,6 +3,8 @@ import { storageService } from '../utils/storage';
 import api from './api';
 
 let tokenRefreshUnsubscribe: (() => void) | null = null;
+let foregroundMessageUnsubscribe: (() => void) | null = null;
+let androidChannelId: string | null = null;
 
 const loadMessaging = () => {
   try {
@@ -10,6 +12,38 @@ const loadMessaging = () => {
   } catch {
     return null;
   }
+};
+
+const loadNotifee = () => {
+  try {
+    return require('@notifee/react-native').default;
+  } catch {
+    return null;
+  }
+};
+
+const showForegroundNotification = async (title: string, body: string, data?: Record<string, string>) => {
+  const notifee = loadNotifee();
+  if (!notifee) {
+    return;
+  }
+
+  let channelId = androidChannelId;
+  if (Platform.OS === 'android' && !channelId) {
+    channelId = await notifee.createChannel({
+      id: 'default',
+      name: 'Notificacoes',
+      importance: 4,
+    });
+    androidChannelId = channelId;
+  }
+
+  await notifee.displayNotification({
+    title,
+    body,
+    data,
+    android: Platform.OS === 'android' ? { channelId: channelId || 'default', pressAction: { id: 'default' } } : undefined,
+  });
 };
 
 const registerTokenOnBackend = async (fcmToken: string) => {
@@ -67,7 +101,35 @@ export const syncPushNotificationToken = async () => {
   return fcmToken;
 };
 
+export const startForegroundNotificationListener = async () => {
+  if (Platform.OS === 'web') {
+    return;
+  }
+
+  if (foregroundMessageUnsubscribe) {
+    return;
+  }
+
+  const messaging = loadMessaging();
+  if (!messaging) {
+    return;
+  }
+
+  foregroundMessageUnsubscribe = messaging().onMessage(async (remoteMessage: any) => {
+    const title = remoteMessage?.notification?.title || remoteMessage?.data?.title || 'Nova notificação';
+    const body = remoteMessage?.notification?.body || remoteMessage?.data?.message || 'Você recebeu uma atualização.';
+    const data = remoteMessage?.data;
+
+    await showForegroundNotification(title, body, data);
+  });
+};
+
 export const clearPushNotificationListeners = () => {
+  if (foregroundMessageUnsubscribe) {
+    foregroundMessageUnsubscribe();
+    foregroundMessageUnsubscribe = null;
+  }
+
   if (tokenRefreshUnsubscribe) {
     tokenRefreshUnsubscribe();
     tokenRefreshUnsubscribe = null;

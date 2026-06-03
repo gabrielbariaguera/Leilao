@@ -46,6 +46,7 @@ const toFrontendProduct = (product: ApiProduct): Product => ({
     : undefined,
   expireDate: product.expiration_date,
   photos: product.image_url ? [product.image_url] : [],
+  status: product.status,
 });
 
 const toFrontendBid = (bid: ApiBid): UserBid => ({
