@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+    clearNotifications,
     getNotifications,
     markNotificationAsRead,
     registerDeviceTokenController,
@@ -13,6 +14,7 @@ const router = Router();
 router.post('/device-token', authMiddleware, registerDeviceTokenController);
 router.post('/send', authMiddleware, sendPromotionNotification);
 router.get('/', authMiddleware, getNotifications);
+router.delete('/', authMiddleware, clearNotifications);
 router.put('/:notificationId/read', authMiddleware, markNotificationAsRead);
 
 export default router;

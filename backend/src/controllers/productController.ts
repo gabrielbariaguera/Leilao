@@ -341,7 +341,7 @@ export const placeBid = async (req: AuthRequest, res: Response) => {
     }
 
     const productResult = await query(
-      `SELECT id, user_id, status, initial_price, current_price, expiration_date
+      `SELECT id, title, user_id, status, initial_price, current_price, expiration_date
        FROM products WHERE id = $1`,
       [id]
     );
@@ -386,9 +386,11 @@ export const placeBid = async (req: AuthRequest, res: Response) => {
       [amount, id]
     );
 
+    const updatedProduct = updated.rows[0];
+
     await notifyAuctionBid({
       productId: Number(id),
-      productTitle: product.title,
+      productTitle: updatedProduct?.title ?? product.title ?? `Leilão ${id}`,
       ownerId: Number(product.user_id),
       bidderId: Number(req.userId),
       previousHighestBidderId: previousHighestBid ? Number(previousHighestBid.user_id) : null,
@@ -397,7 +399,7 @@ export const placeBid = async (req: AuthRequest, res: Response) => {
 
     return res.status(200).json({
       message: 'Lance registrado com sucesso',
-      product: updated.rows[0],
+      product: updatedProduct,
     });
   } catch (error) {
     console.error('Erro ao registrar lance:', error);

@@ -140,3 +140,21 @@ export const markNotificationAsRead = async (
     return res.status(500).json({ error: 'Erro ao atualizar notificação' });
   }
 };
+
+export const clearNotifications = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.userId) {
+      return res.status(401).json({ error: 'Usuário não autenticado' });
+    }
+
+    const result = await query('DELETE FROM notifications WHERE user_id = $1', [req.userId]);
+
+    return res.status(200).json({
+      message: 'Notificações limpas com sucesso',
+      deletedCount: result.rowCount ?? 0,
+    });
+  } catch (error) {
+    console.error('Erro ao limpar notificações:', error);
+    return res.status(500).json({ error: 'Erro ao limpar notificações' });
+  }
+};

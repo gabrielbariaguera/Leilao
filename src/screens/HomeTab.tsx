@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Product } from '../models/Product';
 import { authService } from '../services/authService';
@@ -15,6 +15,7 @@ type NavProp = StackNavigationProp<RootStackParamList>;
 export default function HomeTab() {
   const navigation = useNavigation<NavProp>();
   const [products, setProducts] = useState<Product[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -45,6 +46,10 @@ export default function HomeTab() {
 
     return value;
   };
+
+  const filteredProducts = products.filter((product) =>
+    product.title.toLowerCase().includes(searchTerm.trim().toLowerCase())
+  );
 
   const loadProducts = useCallback(async () => {
     try {
@@ -129,7 +134,10 @@ export default function HomeTab() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.screen}>
         <View style={styles.header}>
-          <Text style={styles.title}>Leilões</Text>
+          <View>
+            <Text style={styles.title}>Leilões</Text>
+            <Text style={styles.subtitle}>Encontre um leilão pelo nome</Text>
+          </View>
           <TouchableOpacity
             style={styles.notificationButton}
             onPress={() => navigation.navigate('Notifications')}
@@ -143,10 +151,27 @@ export default function HomeTab() {
           </TouchableOpacity>
         </View>
 
+        <View style={styles.searchBox}>
+          <Ionicons name="search-outline" size={18} color="#64748b" />
+          <TextInput
+            value={searchTerm}
+            onChangeText={setSearchTerm}
+            placeholder="Buscar por nome do leilão"
+            placeholderTextColor="#94a3b8"
+            style={styles.searchInput}
+            returnKeyType="search"
+          />
+          {searchTerm.length > 0 ? (
+            <TouchableOpacity onPress={() => setSearchTerm('')}>
+              <Ionicons name="close-circle" size={18} color="#94a3b8" />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
       <FlatList
-        data={products}
+        data={filteredProducts}
         keyExtractor={(item) => item.id ?? item.title}
-        contentContainerStyle={products.length === 0 ? styles.emptyContainer : styles.listContent}
+        contentContainerStyle={filteredProducts.length === 0 ? styles.emptyContainer : styles.listContent}
         refreshing={false}
         onRefresh={loadProducts}
         renderItem={({ item }) => (
@@ -245,6 +270,25 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 16,
     color: '#475569',
+  },
+  searchBox: {
+    marginHorizontal: 20,
+    marginBottom: 14,
+    backgroundColor: 'white',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    paddingHorizontal: 14,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: '#0f172a',
+    paddingVertical: 0,
   },
   listContent: {
     paddingHorizontal: 20,

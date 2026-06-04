@@ -29,4 +29,13 @@ export const notificationsService = {
       throw new Error(message);
     }
   },
+
+  async clearAll(): Promise<void> {
+    try {
+      await api.delete('/notifications');
+    } catch (error: any) {
+      const message = error.response?.data?.error || 'Erro ao limpar notificações';
+      throw new Error(message);
+    }
+  },
 };

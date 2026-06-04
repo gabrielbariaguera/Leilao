@@ -2,8 +2,8 @@ import { RootStackParamList } from '@/app/(tabs)';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import React, { useCallback, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NotificationItem, notificationsService } from '../services/notifications_service';
 
@@ -29,11 +29,7 @@ const formatDateTime = (value: string) => {
 export default function Notifications() {
   const navigation = useNavigation<NavProp>();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-
-  const unreadCount = useMemo(
-    () => notifications.filter((item) => !item.is_read).length,
-    [notifications]
-  );
+  const [isClearing, setIsClearing] = useState(false);
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -67,6 +63,31 @@ export default function Notifications() {
     }
   };
 
+  const handleClearNotifications = () => {
+    Alert.alert(
+      'Limpar notificações',
+      'Deseja apagar todas as notificações recebidas?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Limpar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setIsClearing(true);
+              await notificationsService.clearAll();
+              setNotifications([]);
+            } catch {
+              // mantém a lista atual se a limpeza falhar
+            } finally {
+              setIsClearing(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
@@ -76,11 +97,25 @@ export default function Notifications() {
           </TouchableOpacity>
           <Text style={styles.title}>Notificações</Text>
           <View style={styles.badgeWrapper}>
-            {unreadCount > 0 ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{unreadCount}</Text>
-              </View>
-            ) : null}
+            <TouchableOpacity
+              style={styles.clearButton}
+              onPress={handleClearNotifications}
+              disabled={isClearing || notifications.length === 0}
+            >
+              <Ionicons
+                name="trash-outline"
+                size={16}
+                color={notifications.length === 0 ? '#94a3b8' : '#dc2626'}
+              />
+              <Text
+                style={[
+                  styles.clearButtonText,
+                  notifications.length === 0 && styles.clearButtonTextDisabled,
+                ]}
+              >
+                {isClearing ? 'Limpando...' : 'Limpar'}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -139,7 +174,7 @@ const styles = StyleSheet.create({
     color: '#0f172a',
   },
   badgeWrapper: {
-    width: 22,
+    minWidth: 22,
     alignItems: 'flex-end',
   },
   badge: {
@@ -155,6 +190,23 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 11,
     fontWeight: '800',
+  },
+  clearButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#fee2e2',
+  },
+  clearButtonText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#dc2626',
+  },
+  clearButtonTextDisabled: {
+    color: '#94a3b8',
   },
   listContent: {
     paddingBottom: 30,
