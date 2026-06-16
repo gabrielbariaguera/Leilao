@@ -88,10 +88,10 @@ DATABASE_PASSWORD=postgres
 PORT=3000
 NODE_ENV=development
 
-JWT_SECRET=sua_chave_secreta_muito_longa_2024
+JWT_SECRET=sua_chave_secreta_local_min_32_caracteres
 JWT_EXPIRATION=7d
 
-FIREBASE_PROJECT_ID=leilao-8709f
+FIREBASE_PROJECT_ID=
 FIREBASE_PRIVATE_KEY=
 FIREBASE_CLIENT_EMAIL=
 
